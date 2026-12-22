@@ -66,6 +66,20 @@ pip install fastapi uvicorn httpx openpyxl python-multipart beautifulsoup4 certi
 uvicorn main:app
 ```
 
+### Deploy to Render (free)
+
+The repository includes a [`render.yaml`](render.yaml) Blueprint.
+
+1. Push the code to GitHub.
+2. Sign in to [render.com](https://render.com) with GitHub.
+3. Click **New → Blueprint**, select this repository and click **Apply**.
+4. Render builds the app and gives you a public link such as
+   `https://prizebondchecker.onrender.com`.
+
+Every push to `main` redeploys automatically. On the free plan the app sleeps
+after 15 minutes without visitors; the next visit takes about a minute to wake
+it up.
+
 ---
 
 ## How to use
@@ -184,6 +198,8 @@ PrizeBondChecker/
 ├── demo/
 │   └── demo-prize-bonds.xlsx
 ├── test_main.http              # sample API requests
+├── render.yaml                 # Render deployment Blueprint
+├── requirements.txt            # pinned dependencies (exported from uv.lock)
 └── pyproject.toml
 ```
 
