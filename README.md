@@ -8,6 +8,8 @@ Keep your bonds in an Excel file (one sheet per bond price), upload it, and
 the app tells you which bonds won, which prize, and how much — for the latest
 draw or any older draw you choose.
 
+**Live app:** <https://prize-bond-checker-six.vercel.app/>
+
 ---
 
 ## Features
@@ -62,23 +64,22 @@ Open **http://127.0.0.1:8000** in your browser.
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install fastapi uvicorn httpx openpyxl python-multipart beautifulsoup4 certifi
+pip install -r requirements.txt
 uvicorn main:app
 ```
 
-### Deploy to Render (free)
+### Deploy to Vercel (free)
 
-The repository includes a [`render.yaml`](render.yaml) Blueprint.
+The app runs on Vercel's free **Hobby** plan (no credit card needed). Vercel
+detects the FastAPI app in `main.py` automatically — no configuration file is
+required.
 
 1. Push the code to GitHub.
-2. Sign in to [render.com](https://render.com) with GitHub.
-3. Click **New → Blueprint**, select this repository and click **Apply**.
-4. Render builds the app and gives you a public link such as
-   `https://prizebondchecker.onrender.com`.
+2. Sign up at [vercel.com](https://vercel.com) with GitHub (Hobby plan).
+3. Click **Add New… → Project**, then **Import** this repository.
+4. Keep the defaults (Application Preset: **FastAPI**) and click **Deploy**.
 
-Every push to `main` redeploys automatically. On the free plan the app sleeps
-after 15 minutes without visitors; the next visit takes about a minute to wake
-it up.
+Every push to `main` redeploys automatically.
 
 ---
 
@@ -198,8 +199,7 @@ PrizeBondChecker/
 ├── demo/
 │   └── demo-prize-bonds.xlsx
 ├── test_main.http              # sample API requests
-├── render.yaml                 # Render deployment Blueprint
-├── requirements.txt            # pinned dependencies (exported from uv.lock)
+├── requirements.txt            # pinned dependencies for pip (exported from uv.lock)
 └── pyproject.toml
 ```
 
