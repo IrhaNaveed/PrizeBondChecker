@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Prize Bond Checker</title>
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #ffffff; --ink: #1c2420; --muted: #5d6b64;
+    --line: #dfe5e1; --brand: #1f6f50; --brand-dark: #165a40; --brand-soft: #e6f2ec;
+    --warn: #8a5a00; --warn-soft: #fff4dc; --bad: #a12a2a; --bad-soft: #fdeaea;
+    --gold: #b7791f; --gold-soft: #fff6e2;
+    --soft: #eef1ee; --field: #fff; --drop: #fafcfa; --gold-line: #f0d48a;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111614; --card: #1a201d; --ink: #e6ece8; --muted: #9aa8a0;
+      --line: #2c3531; --brand: #2f8a66; --brand-dark: #3a9c76; --brand-soft: #1f3a2e;
+      --warn: #f0c060; --warn-soft: #3a2f16; --bad: #f09a9a; --bad-soft: #3d1f1f;
+      --gold: #f2c25b; --gold-soft: #2f2716; --gold-line: #6b5420;
+      --soft: #232a26; --field: #141a17; --drop: #161c19;
+    }
+    button.secondary:hover, .btn.secondary:hover { background: #27493a; }
+    .prize-1 { color: #f2c25b !important; } .prize-2 { color: #b9c6d0 !important; } .prize-3 { color: #6fcf9f !important; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header { background: var(--brand); color: #fff; padding: 22px 20px; }
+  header .wrap { display: flex; align-items: center; gap: 14px; }
+  header h1 { margin: 0; font-size: 1.6rem; }
+  header p { margin: 2px 0 0; opacity: .85; font-size: 1rem; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  main { padding: 24px 20px 60px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; margin-bottom: 20px;
+  }
+  .step { display: flex; gap: 14px; align-items: baseline; margin-bottom: 10px; }
+  .num {
+    flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--brand);
+    color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 1rem;
+  }
+  h2 { margin: 0; font-size: 1.3rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: .9rem; }
+  button, .btn {
+    font: inherit; font-weight: 600; border: 0; border-radius: 10px; cursor: pointer;
+    padding: 12px 22px; background: var(--brand); color: #fff; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  button:hover, .btn:hover { background: var(--brand-dark); }
+  button.secondary, .btn.secondary { background: var(--brand-soft); color: var(--brand); }
+  button.secondary:hover, .btn.secondary:hover { background: #d5eadf; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .big { font-size: 1.15rem; padding: 15px 30px; }
+
+  /* sample preview */
+  .preview { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
+  @media (max-width: 700px) { .preview { grid-template-columns: 1fr; } }
+  .sheet-mock { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: .95rem; }
+  .sheet-mock table { border-collapse: collapse; width: 100%; }
+  .sheet-mock td, .sheet-mock th { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+  .sheet-mock th { background: var(--brand); color: #fff; font-weight: 600; }
+  .sheet-mock .rowno { background: var(--soft); color: var(--muted); width: 34px; text-align: center; }
+  .tabs { display: flex; gap: 2px; background: var(--soft); padding: 4px 4px 0; border-top: 1px solid var(--line); }
+  .tabs span { padding: 4px 12px; font-size: .85rem; border-radius: 6px 6px 0 0; color: var(--muted); }
+  .tabs span.on { background: var(--card); color: var(--brand); font-weight: 700; }
+  ul.rules { margin: 0; padding-left: 20px; }
+  ul.rules li { margin-bottom: 6px; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 5px; font-size: .92em; }
+
+  /* upload */
+  .drop {
+    border: 2px dashed #b9c7bf; border-radius: 14px; padding: 34px 20px; text-align: center;
+    display: block; background: var(--drop); cursor: pointer; transition: .15s; margin-top: 12px;
+  }
+  .drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+  .drop strong { color: var(--brand); }
+  .drop .file { margin-top: 8px; font-weight: 600; }
+
+  /* sheets table */
+  table.list { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  table.list th, table.list td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  table.list th { font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); max-width: 100%; }
+  .note { border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: .95rem; }
+  .note.warn { background: var(--warn-soft); color: var(--warn); }
+  .note.bad { background: var(--bad-soft); color: var(--bad); }
+  .tag { display: inline-block; font-size: .8rem; padding: 2px 8px; border-radius: 20px; background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* results */
+  .banner { border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 20px; }
+  .banner.win { background: var(--gold-soft); border: 2px solid var(--gold-line); }
+  .banner.none { background: var(--soft); border: 1px solid var(--line); }
+  .banner .headline { font-size: 1.7rem; font-weight: 800; margin: 0; }
+  .banner .sub { margin: 6px 0 0; color: var(--muted); }
+  .sheet-result h3 { margin: 0 0 4px; font-size: 1.2rem; }
+  .meta { color: var(--muted); font-size: .95rem; }
+  .meta a { color: var(--brand); }
+  .winners td.bond { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: .05em; }
+  .winners td.amount { font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .prize-1 { color: #9a6200; } .prize-2 { color: #5b6b78; } .prize-3 { color: var(--brand); }
+  .nowin { margin-top: 12px; padding: 12px 14px; background: var(--soft); border-radius: 10px; color: var(--muted); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .spinner {
+    width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v6M18 9v6"/>
+    </svg>
+    <div>
+      <h1>Prize Bond Checker</h1>
+      <p>Upload your bond list and see if any of them won in the latest draws.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Step 1 -->
+  <section class="card">
+    <div class="step"><span class="num">1</span><h2>Prepare your Excel file</h2></div>
+    <p class="muted">Use one sheet for each bond price. Name each sheet after the bond price, and list your bond numbers under <b>Bond Number</b>.</p>
+    <div class="preview">
+      <div class="sheet-mock" aria-label="Example of the Excel format">
+        <table>
+          <tr><th class="rowno"></th><th>Bond Number</th><th>Note (optional)</th></tr>
+          <tr><td class="rowno">2</td><td>012345</td><td>Family bonds</td></tr>
+          <tr><td class="rowno">3</td><td>045678</td><td></td></tr>
+          <tr><td class="rowno">4</td><td>123456</td><td></td></tr>
+          <tr><td class="rowno">5</td><td>234567</td><td></td></tr>
+        </table>
+        <div class="tabs"><span class="on">Rs 200</span><span>Rs 750</span><span>Rs 1500</span></div>
+      </div>
+      <div>
+        <ul class="rules">
+          <li>Sheet name = bond price, e.g. <code>Rs 200</code>, <code>750</code>, <code>Rs 1500</code>, <code>Rs 25000</code>.</li>
+          <li>Supported: <span id="denoms">Rs 100, 200, 750, 1,500, 25,000 and 40,000</span>.</li>
+          <li>One bond number per row (6 digits). Missing leading zeros are fine: <code>12345</code> is read as <code>012345</code>.</li>
+        </ul>
+        <div class="actions"><a class="btn secondary" href="/api/sample" download>⬇ Download sample file</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="card">
+    <div class="step"><span class="num">2</span><h2>Upload your file</h2></div>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".xlsx,.xlsm" hidden>
+      <div>📄 <strong>Click to choose your Excel file</strong> or drag it here</div>
+      <div class="small muted">.xlsx files only</div>
+      <div class="file" id="fileName"></div>
+    </label>
+    <div id="uploadError" class="note bad hidden"></div>
+  </section>
+
+  <!-- Step 3 -->
+  <section class="card hidden" id="sheetsCard">
+    <div class="step"><span class="num">3</span><h2>Choose the draw and check</h2></div>
+    <p class="muted">The latest draw is selected for each sheet. To check an older draw, pick its date.</p>
+    <table class="list">
+      <thead><tr><th>Sheet</th><th>Bond price</th><th>Bonds</th><th>Draw date</th></tr></thead>
+      <tbody id="sheetRows"></tbody>
+    </table>
+    <div id="sheetNotes"></div>
+    <div class="actions">
+      <button class="big" id="checkBtn"><span id="checkSpin" class="spinner hidden"></span><span id="checkLabel">Check my bonds</span></button>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="hidden">
+    <div id="banner" class="banner"></div>
+    <div id="sheetResults"></div>
+    <div class="actions" style="justify-content:center">
+      <button id="exportBtn">⬇ Download results (Excel)</button>
+      <button class="secondary" id="againBtn">Check another file</button>
+    </div>
+  </section>
+</main>
+<footer>Results are read from the official lists at savings.gov.pk. Always confirm a win with the official list or your bank before claiming.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => "Rs " + Number(n).toLocaleString("en-PK");
+let currentFile = null, lastResult = null;
+const drawCache = {};
+
+function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v; else if (k === "text") node.textContent = v; else node.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) node.append(kid);
+  return node;
+}
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { msg = (await res.json()).detail || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res;
+}
+
+function showError(msg) { $("uploadError").textContent = msg; $("uploadError").classList.toggle("hidden", !msg); }
+
+// ---------- upload ----------
+const drop = $("drop");
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => { if (ev.dataTransfer.files[0]) handleFile(ev.dataTransfer.files[0]); });
+$("file").addEventListener("change", ev => { if (ev.target.files[0]) handleFile(ev.target.files[0]); });
+
+async function handleFile(file) {
+  showError("");
+  $("results").classList.add("hidden");
+  $("sheetsCard").classList.add("hidden");
+  currentFile = file;
+  $("fileName").textContent = "Reading " + file.name + "…";
+  const fd = new FormData(); fd.append("file", file);
+  try {
+    const data = await (await api("/api/inspect", { method: "POST", body: fd })).json();
+    $("fileName").textContent = "✔ " + file.name;
+    await renderSheets(data.sheets);
+  } catch (err) {
+    $("fileName").textContent = "";
+    showError(err.message);
+  }
+}
+
+async function getDraws(denom) {
+  if (!drawCache[denom]) drawCache[denom] = api("/api/draws/" + denom).then(r => r.json());
+  return drawCache[denom];
+}
+
+async function renderSheets(sheets) {
+  const rows = $("sheetRows"), notes = $("sheetNotes");
+  rows.replaceChildren(); notes.replaceChildren();
+  let usable = 0;
+  for (const s of sheets) {
+    const tr = el("tr", {}, el("td", {}, el("b", { text: s.sheet })));
+    if (!s.denomination) {
+      tr.append(el("td", {}, el("span", { class: "tag bad", text: "Unknown price" })), el("td", { text: s.bond_count }), el("td", { class: "muted small", text: "Will be skipped" }));
+      notes.append(el("div", { class: "note warn", text: `Sheet “${s.sheet}”: the name doesn't include a bond price, so it will be skipped. Rename it to something like “Rs 200”.` }));
+    } else {
+      const select = el("select", { "data-sheet": s.sheet, "aria-label": "Draw date for " + s.sheet });
+      select.append(el("option", { value: "", text: "Loading draws…" }));
+      tr.append(el("td", { text: s.denomination_label }), el("td", { text: s.bond_count }), el("td", {}, select));
+      if (s.bond_count) usable++;
+      getDraws(s.denomination).then(draws => {
+        select.replaceChildren(...draws.map((d, i) => el("option", { value: d.date, text: d.label + (i === 0 ? "  (latest)" : "") })));
+      }).catch(err => {
+        select.replaceChildren(el("option", { value: "", text: "Latest (could not load list)" }));
+        notes.append(el("div", { class: "note bad", text: `Could not load the draw list for ${s.denomination_label}: ${err.message}` }));
+      });
+    }
+    if (s.denomination && !s.bond_count)
+      notes.append(el("div", { class: "note warn", text: `Sheet “${s.sheet}” has no bond numbers.` }));
+    if (s.invalid.length)
+      notes.append(el("div", { class: "note warn", text: `Sheet “${s.sheet}”: these entries are not valid bond numbers and will be ignored: ${s.invalid.join(", ")}` }));
+    if (s.duplicates)
+      notes.append(el("div", { class: "note warn", text: `Sheet “${s.sheet}”: ${s.duplicates} duplicate number(s) will be checked only once.` }));
+    rows.append(tr);
+  }
+  $("checkBtn").disabled = usable === 0;
+  if (!usable) notes.append(el("div", { class: "note bad", text: "No sheet can be checked. Please follow the format in step 1." }));
+  $("sheetsCard").classList.remove("hidden");
+}
+
+// ---------- check ----------
+$("checkBtn").addEventListener("click", async () => {
+  const selections = {};
+  document.querySelectorAll("select[data-sheet]").forEach(s => { if (s.value) selections[s.dataset.sheet] = s.value; });
+  const fd = new FormData();
+  fd.append("file", currentFile);
+  fd.append("selections", JSON.stringify(selections));
+  setBusy(true);
+  try {
+    lastResult = await (await api("/api/check", { method: "POST", body: fd })).json();
+    renderResults(lastResult);
+  } catch (err) {
+    showError("Checking failed: " + err.message);
+  } finally {
+    setBusy(false);
+  }
+});
+
+function setBusy(busy) {
+  $("checkBtn").disabled = busy;
+  $("checkSpin").classList.toggle("hidden", !busy);
+  $("checkLabel").textContent = busy ? "Checking the draws… (this can take a few seconds)" : "Check my bonds";
+}
+
+function renderResults(r) {
+  const banner = $("banner");
+  banner.replaceChildren();
+  if (r.total_winners) {
+    banner.className = "banner win";
+    banner.append(
+      el("p", { class: "headline", text: `🎉 Congratulations! ${r.total_winners} winning bond${r.total_winners > 1 ? "s" : ""}` }),
+      el("p", { class: "sub", text: "Total prize money: " + fmt(r.total_amount) }));
+  } else {
+    banner.className = "banner none";
+    banner.append(el("p", { class: "headline", text: "No winning bonds this time" }),
+      el("p", { class: "sub", text: "None of your bonds matched the selected draws." }));
+  }
+
+  const list = $("sheetResults");
+  list.replaceChildren();
+  for (const s of r.sheets) {
+    const card = el("div", { class: "card sheet-result" });
+    card.append(el("h3", { text: s.denomination_label ? s.denomination_label + " bonds" : s.sheet }));
+    if (s.denomination_label) card.append(el("div", { class: "meta", text: "Sheet: " + s.sheet }));
+    if (s.error) {
+      card.append(el("div", { class: "note warn", text: s.error }));
+      list.append(card); continue;
+    }
+    const meta = el("div", { class: "meta" },
+      `Draw ${s.draw_number ? "#" + s.draw_number + " " : ""}held on ${s.draw_date_label} · ${s.bond_count} bond(s) checked · `,
+      el("a", { href: s.draw_url, target: "_blank", rel: "noopener", text: "official result file" }));
+    card.append(meta);
+
+    if (s.winners.length) {
+      const tbody = el("tbody");
+      for (const w of s.winners) {
+        tbody.append(el("tr", {},
+          el("td", { class: "bond", text: w.bond }),
+          el("td", { class: "prize-" + w.tier }, el("b", { text: (w.tier === 1 ? "🥇 " : w.tier === 2 ? "🥈 " : "🥉 ") + w.prize })),
+          el("td", { class: "amount", text: fmt(w.amount) + (w.note ? " *" : "") })));
+      }
+      card.append(el("table", { class: "list winners" },
+        el("thead", {}, el("tr", {}, el("th", { text: "Bond number" }), el("th", { text: "Prize" }), el("th", { text: "Amount" }))),
+        tbody));
+      card.append(el("p", { class: "meta", text: `Total for this sheet: ${fmt(s.total)}` }));
+      const noted = s.winners.find(w => w.note);
+      if (noted) card.append(el("p", { class: "small muted", text: `* This draw file doesn't state the ${noted.prize} amount; it is taken ${noted.note}.` }));
+    } else {
+      card.append(el("div", { class: "nowin", text: "No winners in this sheet for this draw." }));
+    }
+    if (s.invalid && s.invalid.length)
+      card.append(el("div", { class: "note warn", text: "Ignored (not valid bond numbers): " + s.invalid.join(", ") }));
+
+    const details = el("details", {}, el("summary", { text: "Prizes in this draw" }));
+    const ul = el("ul", { class: "small muted" });
+    for (const p of s.prizes) ul.append(el("li", { text: `${p.prize}: ${fmt(p.amount)} × ${p.count}${p.note ? " (amount " + p.note + ")" : ""}` }));
+    details.append(ul);
+    card.append(details);
+    list.append(card);
+  }
+  $("results").classList.remove("hidden");
+  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- export / reset ----------
+$("exportBtn").addEventListener("click", async () => {
+  if (!lastResult) return;
+  try {
+    const res = await api("/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lastResult) });
+    const url = URL.createObjectURL(await res.blob());
+    const a = el("a", { href: url, download: "prize-bond-results.xlsx" });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } catch (err) { showError("Download failed: " + err.message); }
+});
+
+$("againBtn").addEventListener("click", () => {
+  $("results").classList.add("hidden"); $("sheetsCard").classList.add("hidden");
+  $("file").value = ""; $("fileName").textContent = ""; currentFile = null;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+</script>
+</body>
+</html>
